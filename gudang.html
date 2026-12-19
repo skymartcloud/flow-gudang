@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REKAPAN GUDANG — Web App</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #16a34a;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .badge.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
+    .badge.warn { color: var(--warn); border-color: #fde68a; background: #fffbeb; }
+    .badge.err { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button:hover { background: #f8fafc; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    nav {
+      max-width: 1120px;
+      margin: 12px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+      border-radius: 10px 10px 0 0;
+      padding: 10px 14px;
+    }
+    .tab-btn.active {
+      border-bottom-color: var(--primary);
+      color: var(--primary);
+      background: var(--surface);
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 16px auto 48px;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .stat .label { font-size: 12px; color: var(--muted); }
+    .stat .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .input-group { display: flex; gap: 8px; }
+    .input-group input { flex: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-size: 12px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      max-width: 380px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      color: #fff;
+      background: #0f172a;
+      font-size: 13px;
+      z-index: 60;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--danger); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 260px;
+      margin: 12px auto;
+    }
+    .keypad button { padding: 14px; font-size: 18px; }
+    .pin-display {
+      text-align: center;
+      font-size: 24px;
+      letter-spacing: 10px;
+      font-weight: 700;
+      margin: 8px 0;
+    }
+    .hidden { display: none !important; }
+    #scanner-box { margin-top: 10px; border: 1px dashed var(--border); border-radius: 12px; padding: 10px; }
+    #qr-reader { width: 100%; min-height: 220px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>REKAPAN GUDANG</h1>
+        <p id="sync-meta">Mode Lokal / Belum tersinkronisasi ke Google Sheet</p>
+      </div>
+      <div class="actions">
+        <span id="conn-badge" class="badge warn">Offline / Demo</span>
+        <button type="button" id="btn-sync">Sinkronkan</button>
+        <button type="button" id="btn-settings">Pengaturan GS</button>
+      </div>
+    </div>
+    <nav id="tabs">
+      <button type="button" class="tab-btn active" data-tab="masuk">Barang Masuk</button>
+      <button type="button" class="tab-btn" data-tab="keluar">Barang Keluar</button>
+      <button type="button" class="tab-btn" data-tab="flow">Pergerakan Barang</button>
+      <button type="button" class="tab-btn" data-tab="daftar">Daftar Barang Baru</button>
+      <button type="button" class="tab-btn" data-tab="approval">Approval Kepala Gudang</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="fatal-error" class="card hidden" style="border-color:#fecaca;background:#fef2f2;color:#991b1b;"></div>
+
+    <section class="stats">
+      <div class="stat"><div class="label">Total SKU Master</div><div class="val" id="stat-total">0</div></div>
+      <div class="stat"><div class="label">Menunggu Approval</div><div class="val" id="stat-pending">0</div></div>
+      <div class="stat"><div class="label">Total Stock Aktual</div><div class="val" id="stat-stock">0</div></div>
+      <div class="stat"><div class="label">Stok Habis (0)</div><div class="val" id="stat-empty">0</div></div>
+    </section>
+
+    <!-- Scanner Panel (Shared) -->
+    <div id="scanner-box" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>Scan Barcode / SKU Kamera HP (<span id="scanner-target-label">-</span>)</strong>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-switch-cam">Ganti Kamera</button>
+          <button type="button" class="danger" id="btn-close-cam">Tutup</button>
+        </div>
+      </div>
+      <div id="qr-reader"></div>
+      <p id="scanner-status" style="font-size:12px;color:var(--muted);margin:8px 0 0;">Arahkan kamera ke barcode/SKU. Jika gagal, ketik manual.</p>
+    </div>
+
+    <!-- TAB 1: BARANG MASUK -->
+    <section id="tab-masuk" class="card">
+      <h2 style="margin:0 0 12px;font-size:16px;">Form Masuk Gudang</h2>
+      <form id="form-masuk">
+        <div class="grid">
+          <div>
+            <label>Nomor SKU / Barcode</label>
+            <div class="input-group">
+              <input type="text" id="masuk-sku" list="sku-datalist" required placeholder="Ketik atau scan SKU" />
+              <button type="button" data-scan-target="masuk-sku">Scan</button>
+            </div>
+          </div>
+          <div>
+            <label>Nama Barang (Otomatis)</label>
+            <input type="text" id="masuk-nama" readonly placeholder="Terisi otomatis dari Master Data" />
+          </div>
+          <div>
+            <label>Quantity / PCS</label>
+            <input type="number" id="masuk-qty" min="1" required placeholder="Contoh: 12" />
+          </div>
+          <div>
+            <label>Tanggal Expired (Makanan)</label>
+            <input type="date" id="masuk-expired" />
+          </div>
+          <div>
+            <label>Karyawan / User</label>
+            <select id="masuk-user" required></select>
+          </div>
+          <div>
+            <label>Status SKU</label>
+            <div id="masuk-status-badge" class="badge warn" style="margin-top:4px;">Pilih SKU</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="submit" class="primary" id="btn-submit-masuk">Simpan Barang Masuk</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 2: BARANG KELUAR -->
+    <section id="tab-keluar" class="card hidden">
+      <h2 style="margin:0 0 12px;font-size:16px;">Form Keluar Gudang</h2>
+      <form id="form-keluar">
+        <div class="grid">
+          <div>
+            <label>Nomor SKU / Barcode</label>
+            <div class="input-group">
+              <input type="text" id="keluar-sku" list="sku-datalist" required placeholder="Ketik atau scan SKU" />
+              <button type="button" data-scan-target="keluar-sku">Scan</button>
+            </div>
+          </div>
+          <div>
+            <label>Nama Barang & Stok Aktual</label>
+            <input type="text" id="keluar-info" readonly placeholder="Pilih SKU untuk cek stok" />
+          </div>
+          <div>
+            <label>Quantity Keluar / PCS</label>
+            <input type="number" id="keluar-qty" min="1" required placeholder="Contoh: 5" />
+          </div>
+          <div>
+            <label>Karyawan / User</label>
+            <select id="keluar-user" required></select>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="submit" class="primary" id="btn-submit-keluar">Simpan Barang Keluar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 3: PERGERAKAN BARANG -->
+    <section id="tab-flow" class="card hidden">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:16px;">Flow Pergerakan Barang (Stock Aktual)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="search" id="flow-search" placeholder="Cari SKU atau nama barang..." style="width:230px;" />
+          <select id="flow-filter" style="width:170px;">
+            <option value="ALL">Semua Status</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="PENDING APPROVAL">PENDING APPROVAL</option>
+            <option value="REJECTED">REJECTED</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Nama Barang</th>
+              <th>Status</th>
+              <th>Awal</th>
+              <th>Masuk</th>
+              <th>Keluar</th>
+              <th>Stock Aktual</th>
+            </tr>
+          </thead>
+          <tbody id="flow-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: DAFTAR BARANG BARU -->
+    <section id="tab-daftar" class="card hidden">
+      <h2 style="margin:0 0 6px;font-size:16px;">Daftar Barang Baru (Menunggu Approval)</h2>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+        SKU baru akan masuk ke Master Data dengan status <strong>PENDING APPROVAL</strong> dan belum bisa dipakai input stok sebelum disetujui Kepala Gudang.
+      </p>
+      <form id="form-daftar">
+        <div class="grid">
+          <div>
+            <label>SKU / Nomor Barcode Baru</label>
+            <div class="input-group">
+              <input type="text" id="daftar-sku" required placeholder="Scan atau ketik SKU" />
+              <button type="button" data-scan-target="daftar-sku">Scan</button>
+            </div>
+          </div>
+          <div>
+            <label>Nama Barang</label>
+            <input type="text" id="daftar-nama" required placeholder="Contoh: MINYAK GORENG 1L" />
+          </div>
+          <div>
+            <label>Didaftarkan Oleh</label>
+            <select id="daftar-user" required></select>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="submit" class="primary">Kirim Pendaftaran (Pending)</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 5: APPROVAL KEPALA GUDANG -->
+    <section id="tab-approval" class="card hidden">
+      <h2 style="margin:0 0 8px;font-size:16px;">Approval Barang Baru — Kepala Gudang</h2>
+
+      <div id="pin-gate">
+        <p style="margin:0 0 8px;font-size:13px;color:var(--muted);">
+          Masukkan PIN 4 digit Kepala Gudang (ARUL, CALVIN, EVA, atau JEPE):
+        </p>
+        <div class="pin-display" id="pin-dots">••••</div>
+        <div class="keypad" id="pin-keypad">
+          <button type="button" data-k="1">1</button>
+          <button type="button" data-k="2">2</button>
+          <button type="button" data-k="3">3</button>
+          <button type="button" data-k="4">4</button>
+          <button type="button" data-k="5">5</button>
+          <button type="button" data-k="6">6</button>
+          <button type="button" data-k="7">7</button>
+          <button type="button" data-k="8">8</button>
+          <button type="button" data-k="9">9</button>
+          <button type="button" data-k="CLR">C</button>
+          <button type="button" data-k="0">0</button>
+          <button type="button" class="primary" data-k="OK">OK</button>
+        </div>
+      </div>
+
+      <div id="approval-panel" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <span class="badge ok">Login: <strong id="supervisor-name">-</strong></span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="primary" id="btn-approve-selected">Approve Terpilih</button>
+            <button type="button" class="danger" id="btn-reject-selected">Reject Terpilih</button>
+            <button type="button" id="btn-lock-pin">Kunci PIN</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="check-all-pending" /></th>
+                <th>SKU</th>
+                <th>Nama Barang</th>
+                <th>Didaftarkan Oleh</th>
+                <th>Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="pending-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Riwayat Transaksi -->
+    <section class="card">
+      <h2 style="margin:0 0 10px;font-size:15px;">Riwayat Transaksi Terbaru</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipe</th>
+              <th>Waktu</th>
+              <th>SKU</th>
+              <th>Nama Barang</th>
+              <th>Qty</th>
+              <th>User</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <datalist id="sku-datalist"></datalist>
+
+  <!-- Modal Pengaturan Google Apps Script -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h3 style="margin:0 0 10px;">Pengaturan Sinkronisasi Google Apps Script</h3>
+      <label>Web App URL (Deploy > Web app)</label>
+      <input type="url" id="gs-url-input" placeholder="https://script.google.com/macros/s/.../exec" />
+      <p style="font-size:12px;color:var(--muted);margin:8px 0 12px;">
+        Kosongkan jika ingin memakai mode demo lokal. URL disimpan di browser perangkat ini.
+      </p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" id="btn-close-settings">Batal</button>
+        <button type="button" class="primary" id="btn-save-settings">Simpan & Sinkronkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const EMPLOYEES = [
+        'GOM GOM',
+        'SYAHRUL EFFENDI',
+        'RISNA SIREGAR',
+        'RISKA SYAHPUTRI',
+        'EVA DEVISTA',
+        'CALVIN FERNANDO',
+        'SYAKILLA AMALYA'
+      ];
+      const SUPERVISOR_PINS = {
+        '1029': 'ARUL',
+        '7056': 'CALVIN',
+        '8812': 'EVA',
+        '2486': 'JEPE'
+      };
+      const STORAGE_URL_KEY = 'rekapan_gudang_gs_url_v1';
+      const STORAGE_STATE_KEY = 'rekapan_gudang_state_v1';
+
+      const DEFAULT_ITEMS = [
+        { sku: '10000', nama: 'RAISA SECRET GARDEN BOTOL 1LITER', status: 'APPROVED', stockAwal: 0, stockMasuk: 0, stockKeluar: 0, stockAktual: 0 },
+        { sku: '10001', nama: 'RAISA SWEET BABY PCH 850ML', status: 'APPROVED', stockAwal: 12, stockMasuk: 8, stockKeluar: 20, stockAktual: 0 },
+        { sku: '10007', nama: 'SABUN OK', status: 'APPROVED', stockAwal: 60, stockMasuk: 80, stockKeluar: 80, stockAktual: 60 },
+        { sku: '8995125900019', nama: 'SIRUP KURNIA 600ML', status: 'APPROVED', stockAwal: 0, stockMasuk: 15, stockKeluar: 12, stockAktual: 3 },
+        { sku: '999001', nama: 'MINYAK GORENG 2L (PENDING)', status: 'PENDING APPROVAL', registeredBy: 'GOM GOM', stockAwal: 0, stockMasuk: 0, stockKeluar: 0, stockAktual: 0 }
+      ];
+
+      let state = loadLocalState();
+      let activeSupervisor = null;
+      let pinBuffer = '';
+      let scannerTargetInputId = null;
+      let videoStream = null;
+      let scanTimer = null;
+      let facingMode = 'environment';
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_STATE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.items)) return parsed;
+          }
+        } catch (_) {}
+        return { items: DEFAULT_ITEMS, history: [], syncedAt: null };
+      }
+
+      function saveLocalState() {
+        try { localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      function getGsUrl() {
+        try { return (localStorage.getItem(STORAGE_URL_KEY) || '').trim(); } catch (_) { return ''; }
+      }
+
+      function toast(msg, type = 'ok') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast show ' + type;
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.className = 'toast'; }, 3200);
+      }
+
+      function findItem(sku) {
+        const s = String(sku || '').trim();
+        return state.items.find(it => String(it.sku).trim() === s) || null;
+      }
+
+      function populateEmployees() {
+        ['masuk-user', 'keluar-user', 'daftar-user'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          sel.innerHTML = EMPLOYEES.map(u => `<option value="${u}">${u}</option>`).join('');
+        });
+      }
+
+      function renderAll() {
+        const total = state.items.length;
+        const pending = state.items.filter(i => i.status === 'PENDING APPROVAL').length;
+        const totalStock = state.items.reduce((acc, i) => acc + Number(i.stockAktual || 0), 0);
+        const empty = state.items.filter(i => i.status === 'APPROVED' && Number(i.stockAktual || 0) <= 0).length;
+
+        document.getElementById('stat-total').textContent = total;
+        document.getElementById('stat-pending').textContent = pending;
+        document.getElementById('stat-stock').textContent = totalStock;
+        document.getElementById('stat-empty').textContent = empty;
+
+        const dl = document.getElementById('sku-datalist');
+        dl.innerHTML = state.items.map(i => `<option value="${i.sku}">${i.nama} (${i.status})</option>`).join('');
+
+        renderFlow();
+        renderPending();
+        renderHistory();
+        updateMasukPreview();
+        updateKeluarPreview();
+
+        const url = getGsUrl();
+        const badge = document.getElementById('conn-badge');
+        const meta = document.getElementById('sync-meta');
+        if (url) {
+          badge.textContent = 'Google Sheet Terhubung';
+          badge.className = 'badge ok';
+          meta.textContent = state.syncedAt ? `Sinkron terakhir: ${state.syncedAt}` : 'Siap sinkronisasi ke Google Sheet';
+        } else {
+          badge.textContent = 'Offline / Demo';
+          badge.className = 'badge warn';
+          meta.textContent = 'Mode Lokal — atur URL Google Apps Script di Pengaturan GS';
+        }
+      }
+
+      function renderFlow() {
+        const q = (document.getElementById('flow-search').value || '').toLowerCase().trim();
+        const filter = document.getElementById('flow-filter').value;
+        const rows = state.items.filter(it => {
+          const matchStatus = filter === 'ALL' || it.status === filter;
+          const matchQ = !q || String(it.sku).toLowerCase().includes(q) || String(it.nama).toLowerCase().includes(q);
+          return matchStatus && matchQ;
+        });
+
+        const tbody = document.getElementById('flow-tbody');
+        tbody.innerHTML = rows.map(it => {
+          const stClass = it.status === 'APPROVED' ? 'ok' : (it.status === 'REJECTED' ? 'err' : 'warn');
+          return `
+            <tr>
+              <td><strong>${it.sku}</strong></td>
+              <td>${it.nama}</td>
+              <td><span class="badge ${stClass}">${it.status}</span></td>
+              <td>${Number(it.stockAwal || 0)}</td>
+              <td>${Number(it.stockMasuk || 0)}</td>
+              <td>${Number(it.stockKeluar || 0)}</td>
+              <td><strong>${Number(it.stockAktual || 0)}</strong></td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Tidak ada data</td></tr>';
+      }
+
+      function renderPending() {
+        if (!activeSupervisor) return;
+        const pending = state.items.filter(i => i.status === 'PENDING APPROVAL');
+        const tbody = document.getElementById('pending-tbody');
+        tbody.innerHTML = pending.map(it => `
+          <tr>
+            <td><input type="checkbox" class="pending-cb" value="${it.sku}" /></td>
+            <td><strong>${it.sku}</strong></td>
+            <td>${it.nama}</td>
+            <td>${it.registeredBy || '-'}</td>
+            <td style="display:flex;gap:6px;">
+              <button type="button" class="primary" data-decide="APPROVE" data-sku="${it.sku}">Approve</button>
+              <button type="button" class="danger" data-decide="REJECT" data-sku="${it.sku}">Reject</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Tidak ada SKU pending approval</td></tr>';
+      }
+
+      function renderHistory() {
+        const tbody = document.getElementById('history-tbody');
+        tbody.innerHTML = (state.history || []).slice(0, 20).map(h => `
+          <tr>
+            <td><span class="badge ${h.type === 'IN' ? 'ok' : 'warn'}">${h.type}</span></td>
+            <td>${h.timestamp}</td>
+            <td>${h.sku}</td>
+            <td>${h.nama}</td>
+            <td>${h.qty}</td>
+            <td>${h.user}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Belum ada transaksi</td></tr>';
+      }
+
+      function updateMasukPreview() {
+        const sku = document.getElementById('masuk-sku').value.trim();
+        const item = findItem(sku);
+        const namaEl = document.getElementById('masuk-nama');
+        const badge = document.getElementById('masuk-status-badge');
+        const btn = document.getElementById('btn-submit-masuk');
+
+        if (!sku) {
+          namaEl.value = '';
+          badge.textContent = 'Pilih SKU';
+          badge.className = 'badge warn';
+          btn.disabled = false;
+          return;
+        }
+        if (!item) {
+          namaEl.value = 'SKU belum ada di Master Data';
+          badge.textContent = 'TIDAK TERDAFTAR';
+          badge.className = 'badge err';
+          btn.disabled = true;
+          return;
+        }
+        namaEl.value = item.nama;
+        if (item.status === 'APPROVED') {
+          badge.textContent = '🔥 SKU OK 🔥';
+          badge.className = 'badge ok';
+          btn.disabled = false;
+        } else {
+          badge.textContent = item.status;
+          badge.className = 'badge warn';
+          btn.disabled = true;
+        }
+      }
+
+      function updateKeluarPreview() {
+        const sku = document.getElementById('keluar-sku').value.trim();
+        const item = findItem(sku);
+        const info = document.getElementById('keluar-info');
+        const btn = document.getElementById('btn-submit-keluar');
+        if (!item) {
+          info.value = sku ? 'SKU tidak ditemukan' : '';
+          btn.disabled = false;
+          return;
+        }
+        info.value = `${item.nama} — Stok: ${Number(item.stockAktual || 0)} pcs (${item.status})`;
+        btn.disabled = item.status !== 'APPROVED';
+      }
+
+      async function apiSync() {
+        const url = getGsUrl();
+        if (!url) {
+          renderAll();
+          toast('Mode lokal aktif (URL GS belum diatur).', 'warn');
+          return;
+        }
+        try {
+          const res = await fetch(`${url}?action=syncData`, { method: 'GET' });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.message || 'Gagal sinkronisasi');
+          state.items = data.items || [];
+          state.history = data.history || [];
+          state.syncedAt = new Date().toLocaleString('id-ID');
+          saveLocalState();
+          renderAll();
+          toast('Sinkronisasi Google Sheet berhasil.');
+        } catch (err) {
+          toast('Gagal sync: ' + err.message, 'err');
+        }
+      }
+
+      async function apiPost(payload) {
+        const url = getGsUrl();
+        if (!url) return { ok: true, localOnly: true };
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return res.json();
+      }
+
+      // Tabs
+      document.getElementById('tabs').addEventListener('click', e => {
+        const btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        ['masuk', 'keluar', 'flow', 'daftar', 'approval'].forEach(name => {
+          document.getElementById('tab-' + name).classList.toggle('hidden', name !== tab);
+        });
+      });
+
+      // Forms
+      document.getElementById('masuk-sku').addEventListener('input', updateMasukPreview);
+      document.getElementById('keluar-sku').addEventListener('input', updateKeluarPreview);
+      document.getElementById('flow-search').addEventListener('input', renderFlow);
+      document.getElementById('flow-filter').addEventListener('change', renderFlow);
+
+      document.getElementById('form-masuk').addEventListener('submit', async e => {
+        e.preventDefault();
+        const sku = document.getElementById('masuk-sku').value.trim();
+        const qty = Number(document.getElementById('masuk-qty').value);
+        const expired = document.getElementById('masuk-expired').value;
+        const user = document.getElementById('masuk-user').value;
+        const item = findItem(sku);
+        if (!item || item.status !== 'APPROVED') {
+          toast('SKU belum APPROVED oleh Kepala Gudang.', 'err');
+          return;
+        }
+        const resp = await apiPost({ action: 'addIncoming', sku, qty, expired, user });
+        if (!resp.ok) return toast(resp.message || 'Gagal simpan', 'err');
+
+        item.stockMasuk = Number(item.stockMasuk || 0) + qty;
+        item.stockAktual = Number(item.stockAwal || 0) + item.stockMasuk - Number(item.stockKeluar || 0);
+        state.history.unshift({ type: 'IN', timestamp: new Date().toLocaleString('id-ID'), sku, nama: item.nama, qty, user });
+        saveLocalState();
+        renderAll();
+        e.target.reset();
+        toast('Barang masuk tersimpan.');
+      });
+
+      document.getElementById('form-keluar').addEventListener('submit', async e => {
+        e.preventDefault();
+        const sku = document.getElementById('keluar-sku').value.trim();
+        const qty = Number(document.getElementById('keluar-qty').value);
+        const user = document.getElementById('keluar-user').value;
+        const item = findItem(sku);
+        if (!item || item.status !== 'APPROVED') {
+          toast('SKU belum APPROVED.', 'err');
+          return;
+        }
+        if (qty > Number(item.stockAktual || 0)) {
+          toast(`Stok tidak cukup (tersedia ${item.stockAktual}).`, 'err');
+          return;
+        }
+        const resp = await apiPost({ action: 'addOutgoing', sku, qty, user });
+        if (!resp.ok) return toast(resp.message || 'Gagal simpan', 'err');
+
+        item.stockKeluar = Number(item.stockKeluar || 0) + qty;
+        item.stockAktual = Number(item.stockAwal || 0) + Number(item.stockMasuk || 0) - item.stockKeluar;
+        state.history.unshift({ type: 'OUT', timestamp: new Date().toLocaleString('id-ID'), sku, nama: item.nama, qty, user });
+        saveLocalState();
+        renderAll();
+        e.target.reset();
+        toast('Barang keluar tersimpan.');
+      });
+
+      document.getElementById('form-daftar').addEventListener('submit', async e => {
+        e.preventDefault();
+        const sku = document.getElementById('daftar-sku').value.trim();
+        const nama = document.getElementById('daftar-nama').value.trim();
+        const user = document.getElementById('daftar-user').value;
+        if (findItem(sku)) {
+          toast('SKU sudah ada di Master Data.', 'err');
+          return;
+        }
+        const resp = await apiPost({ action: 'registerMasterPending', sku, nama, user });
+        if (!resp.ok) return toast(resp.message || 'Gagal mendaftarkan', 'err');
+
+        state.items.push({ sku, nama, status: 'PENDING APPROVAL', registeredBy: user, stockAwal: 0, stockMasuk: 0, stockKeluar: 0, stockAktual: 0 });
+        saveLocalState();
+        renderAll();
+        e.target.reset();
+        toast('Barang masuk Master Data (PENDING APPROVAL).');
+      });
+
+      // PIN Keypad
+      function updatePinDots() {
+        document.getElementById('pin-dots').textContent = pinBuffer.padEnd(4, '•').replace(/./g, (c, idx) => idx < pinBuffer.length ? '●' : '•');
+      }
+
+      document.getElementById('pin-keypad').addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const k = btn.dataset.k;
+        if (k === 'CLR') {
+          pinBuffer = '';
+          updatePinDots();
+        } else if (k === 'OK') {
+          const sup = SUPERVISOR_PINS[pinBuffer];
+          if (!sup) {
+            toast('PIN Kepala Gudang salah.', 'err');
+            pinBuffer = '';
+            updatePinDots();
+            return;
+          }
+          activeSupervisor = { name: sup, pin: pinBuffer };
+          pinBuffer = '';
+          updatePinDots();
+          document.getElementById('pin-gate').classList.add('hidden');
+          document.getElementById('approval-panel').classList.remove('hidden');
+          document.getElementById('supervisor-name').textContent = sup;
+          renderPending();
+          toast(`Selamat datang, Kepala Gudang ${sup}.`);
+        } else if (pinBuffer.length < 4) {
+          pinBuffer += k;
+          updatePinDots();
+        }
+      });
+
+      document.getElementById('btn-lock-pin').addEventListener('click', () => {
+        activeSupervisor = null;
+        document.getElementById('approval-panel').classList.add('hidden');
+        document.getElementById('pin-gate').classList.remove('hidden');
+      });
+
+      async function applyApproval(skus, decision) {
+        if (!activeSupervisor) return toast('Masukkan PIN terlebih dahulu.', 'err');
+        if (!skus.length) return toast('Pilih minimal satu SKU.', 'err');
+        const resp = await apiPost({ action: 'approveMasterItems', pin: activeSupervisor.pin, decision, skus });
+        if (!resp.ok) return toast(resp.message || 'Approval gagal', 'err');
+
+        const newStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+        skus.forEach(sku => {
+          const item = findItem(sku);
+          if (item) {
+            item.status = newStatus;
+            item.approvedBy = activeSupervisor.name;
+          }
+        });
+        saveLocalState();
+        renderAll();
+        toast(`${skus.length} SKU di-${decision}.`);
+      }
+
+      document.getElementById('btn-approve-selected').addEventListener('click', () => {
+        const skus = [...document.querySelectorAll('.pending-cb:checked')].map(cb => cb.value);
+        applyApproval(skus, 'APPROVE');
+      });
+      document.getElementById('btn-reject-selected').addEventListener('click', () => {
+        const skus = [...document.querySelectorAll('.pending-cb:checked')].map(cb => cb.value);
+        applyApproval(skus, 'REJECT');
+      });
+      document.getElementById('pending-tbody').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-decide]');
+        if (!btn) return;
+        applyApproval([btn.dataset.sku], btn.dataset.decide);
+      });
+      document.getElementById('check-all-pending').addEventListener('change', e => {
+        document.querySelectorAll('.pending-cb').forEach(cb => { cb.checked = e.target.checked; });
+      });
+
+      // Camera Barcode Scanner (BarcodeDetector API with safe fallback)
+      async function stopScanner() {
+        clearInterval(scanTimer);
+        scanTimer = null;
+        if (videoStream) {
+          videoStream.getTracks().forEach(t => t.stop());
+          videoStream = null;
+        }
+        document.getElementById('scanner-box').classList.add('hidden');
+      }
+
+      async function startScanner(targetInputId) {
+        scannerTargetInputId = targetInputId;
+        document.getElementById('scanner-target-label').textContent = targetInputId;
+        document.getElementById('scanner-box').classList.remove('hidden');
+        const reader = document.getElementById('qr-reader');
+        reader.innerHTML = '<video id="cam-video" autoplay playsinline style="width:100%;max-height:280px;border-radius:10px;background:#000;"></video>';
+        const video = document.getElementById('cam-video');
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Kamera tidak didukung di browser ini.');
+          }
+          if (videoStream) videoStream.getTracks().forEach(t => t.stop());
+          videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+          video.srcObject = videoStream;
+
+          if ('BarcodeDetector' in window) {
+            const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'upc_a'] });
+            scanTimer = setInterval(async () => {
+              if (video.readyState < 2) return;
+              try {
+                const codes = await detector.detect(video);
+                if (codes && codes.length) {
+                  const val = String(codes[0].rawValue || '').trim();
+                  if (val) {
+                    const input = document.getElementById(scannerTargetInputId);
+                    input.value = val;
+                    input.dispatchEvent(new Event('input'));
+                    toast('Barcode terbaca: ' + val);
+                    stopScanner();
+                  }
+                }
+              } catch (_) {}
+            }, 350);
+          } else {
+            document.getElementById('scanner-status').textContent = 'BarcodeDetector tidak tersedia di browser ini. Ketik/tempel SKU secara manual.';
+          }
+        } catch (err) {
+          document.getElementById('scanner-status').textContent = 'Kamera gagal dibuka: ' + err.message;
+        }
+      }
+
+      document.body.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-scan-target]');
+        if (btn) startScanner(btn.dataset.scanTarget);
+      });
+      document.getElementById('btn-close-cam').addEventListener('click', stopScanner);
+      document.getElementById('btn-switch-cam').addEventListener('click', () => {
+        facingMode = facingMode === 'environment' ? 'user' : 'environment';
+        if (scannerTargetInputId) startScanner(scannerTargetInputId);
+      });
+
+      // Settings Modal
+      const modal = document.getElementById('settings-modal');
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        document.getElementById('gs-url-input').value = getGsUrl();
+        modal.classList.add('open');
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', () => modal.classList.remove('open'));
+      document.getElementById('btn-save-settings').addEventListener('click', async () => {
+        const val = document.getElementById('gs-url-input').value.trim();
+        try { localStorage.setItem(STORAGE_URL_KEY, val); } catch (_) {}
+        modal.classList.remove('open');
+        await apiSync();
+      });
+      document.getElementById('btn-sync').addEventListener('click', apiSync);
+
+      window.addEventListener('error', e => {
+        const box = document.getElementById('fatal-error');
+        box.textContent = 'Error UI: ' + (e.message || 'Terjadi kesalahan.');
+        box.classList.remove('hidden');
+      });
+
+      populateEmployees();
+      renderAll();
+      if (getGsUrl()) apiSync();
+    })();
+  </script>
+</body>
+</html>
