@@ -125,6 +125,7 @@
       background: #fff;
       color: var(--text);
     }
+    input.opname-qty { width: 105px; padding: 6px 8px; font-size: 13px; }
     .input-group { display: flex; gap: 8px; }
     .input-group input { flex: 1; }
 
@@ -205,6 +206,7 @@
       <button type="button" class="tab-btn" data-tab="keluar">Barang Keluar</button>
       <button type="button" class="tab-btn" data-tab="flow">Pergerakan Barang</button>
       <button type="button" class="tab-btn" data-tab="daftar">Daftar Barang Baru</button>
+      <button type="button" class="tab-btn" data-tab="opname">Opname Stock Gudang</button>
     </nav>
   </header>
 
@@ -360,6 +362,57 @@
       </form>
     </section>
 
+    <section id="tab-opname" class="card hidden">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;font-size:16px;">Opname Stock Gudang</h2>
+          <p style="margin:2px 0 0;font-size:12px;color:var(--muted);">
+            Menampilkan otomatis barang yang masih ada stoknya (&gt;0) dari <strong>Pergerakan Barang</strong>.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="search" id="opname-search" placeholder="Cari SKU atau nama..." style="width:210px;" />
+          <select id="opname-user" style="width:185px;"></select>
+          <button type="button" id="btn-opname-fill-system">Samakan dgn Sistem</button>
+          <button type="button" class="primary" id="btn-save-opname">Simpan Opname ke Sheet</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Nama Barang</th>
+              <th>Stok Sistem</th>
+              <th>Stok Fisik</th>
+              <th>Selisih</th>
+            </tr>
+          </thead>
+          <tbody id="opname-tbody"></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:18px 0 8px;font-size:14px;">Riwayat Opname Terakhir</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Waktu</th>
+              <th>SKU</th>
+              <th>Nama Barang</th>
+              <th>Sistem</th>
+              <th>Fisik</th>
+              <th>Selisih</th>
+              <th>User</th>
+            </tr>
+          </thead>
+          <tbody id="opname-history-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card">
       <h2 style="margin:0 0 10px;font-size:15px;">Riwayat Transaksi Terbaru</h2>
       <div class="table-wrap">
@@ -423,6 +476,7 @@
       ];
 
       let state = loadLocalState();
+      let physicalInputs = {};
       let scannerTargetInputId = null;
       let videoStream = null;
       let scanTimer = null;
@@ -436,7 +490,7 @@
             if (Array.isArray(parsed.items)) return parsed;
           }
         } catch (_) {}
-        return { items: DEFAULT_ITEMS, history: [], syncedAt: null };
+        return { items: DEFAULT_ITEMS, history: [], opnameHistory: [], syncedAt: null };
       }
 
       function saveLocalState() {
@@ -466,7 +520,7 @@
       }
 
       function populateEmployees() {
-        ['masuk-user', 'keluar-user', 'daftar-user'].forEach(id => {
+        ['masuk-user', 'keluar-user', 'daftar-user', 'opname-user'].forEach(id => {
           const sel = document.getElementById(id);
           if (!sel) return;
           sel.innerHTML = EMPLOYEES.map(u => `<option value="${u}">${u}</option>`).join('');
@@ -488,6 +542,8 @@
         dl.innerHTML = state.items.map(i => `<option value="${i.sku}">${i.nama} (Stok: ${Number(i.stockAktual || 0)})</option>`).join('');
 
         renderFlow();
+        renderOpname();
+        renderOpnameHistory();
         renderHistory();
         updateMasukPreview();
         updateKeluarPreview();
@@ -529,6 +585,55 @@
             </tr>
           `;
         }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Tidak ada data</td></tr>';
+      }
+
+      function renderOpname() {
+        const q = (document.getElementById('opname-search').value || '').toLowerCase().trim();
+        const readyItems = state.items.filter(it => {
+          const stock = Number(it.stockAktual || 0);
+          return stock > 0 && (!q || String(it.sku).toLowerCase().includes(q) || String(it.nama).toLowerCase().includes(q));
+        });
+
+        const tbody = document.getElementById('opname-tbody');
+        tbody.innerHTML = readyItems.map(it => {
+          const sku = String(it.sku || '').trim();
+          const sys = Number(it.stockAktual || 0);
+          const hasPhys = Object.prototype.hasOwnProperty.call(physicalInputs, sku) && physicalInputs[sku] !== '';
+          const physVal = hasPhys ? Number(physicalInputs[sku]) : '';
+          const diff = hasPhys ? physVal - sys : null;
+          const diffBadge = diff === null
+            ? '<span class="badge warn">Belum diisi</span>'
+            : `<span class="badge ${diff === 0 ? 'ok' : 'err'}">${diff > 0 ? '+' + diff : diff}</span>`;
+
+          return `
+            <tr>
+              <td><strong>${sku}</strong></td>
+              <td>${it.nama}</td>
+              <td><span class="badge ok">${sys}</span></td>
+              <td><input type="number" min="0" class="opname-qty" data-opname-sku="${sku}" value="${hasPhys ? physVal : ''}" placeholder="Fisik" /></td>
+              <td data-opname-diff="${sku}">${diffBadge}</td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Tidak ada barang dengan stok &gt; 0</td></tr>';
+      }
+
+      function renderOpnameHistory() {
+        const tbody = document.getElementById('opname-history-tbody');
+        tbody.innerHTML = (state.opnameHistory || []).slice(0, 20).map(h => {
+          const diff = Number(h.diff || 0);
+          return `
+            <tr>
+              <td>${h.code}</td>
+              <td>${h.timestamp}</td>
+              <td><strong>${h.sku}</strong></td>
+              <td>${h.nama}</td>
+              <td>${h.stockSystem}</td>
+              <td>${h.stockPhysical}</td>
+              <td><span class="badge ${diff === 0 ? 'ok' : 'err'}">${diff > 0 ? '+' + diff : diff}</span></td>
+              <td>${h.user}</td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">Belum ada riwayat opname</td></tr>';
       }
 
       function renderHistory() {
@@ -629,6 +734,7 @@
             stockAktual: Number(it.stockAktual ?? ((Number(it.stockAwal || 0) + Number(it.stockMasuk || 0)) - Number(it.stockKeluar || 0)))
           }));
           state.history = data.history || [];
+          state.opnameHistory = data.opnameHistory || [];
           state.syncedAt = new Date().toLocaleString('id-ID');
           saveLocalState();
           renderAll();
@@ -654,7 +760,7 @@
         if (!btn) return;
         const tab = btn.dataset.tab;
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-        ['masuk', 'keluar', 'flow', 'daftar'].forEach(name => {
+        ['masuk', 'keluar', 'flow', 'daftar', 'opname'].forEach(name => {
           document.getElementById('tab-' + name).classList.toggle('hidden', name !== tab);
         });
       });
@@ -664,6 +770,69 @@
       document.getElementById('keluar-qty').addEventListener('input', updateKeluarPreview);
       document.getElementById('flow-search').addEventListener('input', renderFlow);
       document.getElementById('flow-filter').addEventListener('change', renderFlow);
+      document.getElementById('opname-search').addEventListener('input', renderOpname);
+
+      document.getElementById('opname-tbody').addEventListener('input', e => {
+        const inp = e.target.closest('input[data-opname-sku]');
+        if (!inp) return;
+        const sku = String(inp.dataset.opnameSku || '').trim();
+        const item = findItem(sku);
+        const sys = item ? Number(item.stockAktual || 0) : 0;
+        const raw = inp.value;
+        physicalInputs[sku] = raw;
+
+        const cell = document.querySelector(`[data-opname-diff="${sku}"]`);
+        if (!cell) return;
+        if (raw === '') {
+          cell.innerHTML = '<span class="badge warn">Belum diisi</span>';
+        } else {
+          const diff = Number(raw) - sys;
+          cell.innerHTML = `<span class="badge ${diff === 0 ? 'ok' : 'err'}">${diff > 0 ? '+' + diff : diff}</span>`;
+        }
+      });
+
+      document.getElementById('btn-opname-fill-system').addEventListener('click', () => {
+        state.items.forEach(it => {
+          const stock = Number(it.stockAktual || 0);
+          if (stock > 0) physicalInputs[String(it.sku || '').trim()] = stock;
+        });
+        renderOpname();
+        toast('Stok fisik disamakan dengan stok sistem.', 'ok');
+      });
+
+      document.getElementById('btn-save-opname').addEventListener('click', async () => {
+        const user = document.getElementById('opname-user').value;
+        const entries = [];
+        state.items.forEach(it => {
+          const sku = String(it.sku || '').trim();
+          const sys = Number(it.stockAktual || 0);
+          if (sys <= 0) return;
+          if (Object.prototype.hasOwnProperty.call(physicalInputs, sku) && physicalInputs[sku] !== '') {
+            entries.push({
+              sku,
+              nama: it.nama,
+              stockSystem: sys,
+              stockPhysical: Number(physicalInputs[sku])
+            });
+          }
+        });
+
+        if (!entries.length) {
+          return toast('Isi minimal 1 Stok Fisik sebelum menyimpan opname.', 'warn');
+        }
+
+        let resp;
+        try {
+          resp = await apiPost({ action: 'saveStockOpname', user, entries });
+          if (!resp.ok) return toast(resp.message || 'Gagal simpan opname', 'err');
+        } catch (err) {
+          return toast('Gagal kirim opname ke GS: ' + err.message, 'err');
+        }
+
+        physicalInputs = {};
+        toast(resp.message || 'Opname tersimpan.', 'ok');
+        await apiSync();
+      });
 
       document.getElementById('form-masuk').addEventListener('submit', async e => {
         e.preventDefault();
