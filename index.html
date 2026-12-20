@@ -207,7 +207,6 @@
       <div class="stat"><div class="label">Stok Habis (0)</div><div class="val" id="stat-empty">0</div></div>
     </section>
 
-    <!-- Scanner Panel (Shared) -->
     <div id="scanner-box" class="card hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong>Scan Barcode / SKU Kamera HP (<span id="scanner-target-label">-</span>)</strong>
@@ -220,7 +219,6 @@
       <p id="scanner-status" style="font-size:12px;color:var(--muted);margin:8px 0 0;">Arahkan kamera ke barcode/SKU. Jika gagal, ketik manual.</p>
     </div>
 
-    <!-- TAB 1: BARANG MASUK -->
     <section id="tab-masuk" class="card">
       <h2 style="margin:0 0 12px;font-size:16px;">Form Masuk Gudang</h2>
       <form id="form-masuk">
@@ -259,7 +257,6 @@
       </form>
     </section>
 
-    <!-- TAB 2: BARANG KELUAR -->
     <section id="tab-keluar" class="card hidden">
       <h2 style="margin:0 0 12px;font-size:16px;">Form Keluar Gudang</h2>
       <form id="form-keluar">
@@ -294,7 +291,6 @@
       </form>
     </section>
 
-    <!-- TAB 3: PERGERAKAN BARANG -->
     <section id="tab-flow" class="card hidden">
       <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h2 style="margin:0;font-size:16px;">Flow Pergerakan Barang (Stock Aktual)</h2>
@@ -324,7 +320,6 @@
       </div>
     </section>
 
-    <!-- TAB 4: DAFTAR BARANG BARU -->
     <section id="tab-daftar" class="card hidden">
       <h2 style="margin:0 0 6px;font-size:16px;">Daftar Barang Baru ke Master Data</h2>
       <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
@@ -354,7 +349,6 @@
       </form>
     </section>
 
-    <!-- Riwayat Transaksi -->
     <section class="card">
       <h2 style="margin:0 0 10px;font-size:15px;">Riwayat Transaksi Terbaru</h2>
       <div class="table-wrap">
@@ -377,7 +371,6 @@
 
   <datalist id="sku-datalist"></datalist>
 
-  <!-- Modal Pengaturan Google Apps Script -->
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
       <h3 style="margin:0 0 10px;">Pengaturan Sinkronisasi Google Apps Script</h3>
@@ -408,8 +401,8 @@
         'CALVIN FERNANDO',
         'SYAKILLA AMALYA'
       ];
-      const STORAGE_URL_KEY = 'rekapan_gudang_gs_url_v2';
-      const STORAGE_STATE_KEY = 'rekapan_gudang_state_v2';
+      const STORAGE_URL_KEY = 'rekapan_gudang_gs_url_v3';
+      const STORAGE_STATE_KEY = 'rekapan_gudang_state_v3';
 
       const DEFAULT_ITEMS = [
         { sku: '10000', nama: 'RAISA SECRET GARDEN BOTOL 1LITER', stockAwal: 0, stockMasuk: 0, stockKeluar: 0, stockAktual: 0 },
@@ -453,7 +446,7 @@
         el.textContent = msg;
         el.className = 'toast show ' + type;
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => { el.className = 'toast'; }, 3200);
+        toast._t = setTimeout(() => { el.className = 'toast'; }, 3500);
       }
 
       function findItem(sku) {
@@ -645,7 +638,6 @@
         return res.json();
       }
 
-      // Tabs
       document.getElementById('tabs').addEventListener('click', e => {
         const btn = e.target.closest('.tab-btn');
         if (!btn) return;
@@ -656,14 +648,12 @@
         });
       });
 
-      // Inputs
       document.getElementById('masuk-sku').addEventListener('input', updateMasukPreview);
       document.getElementById('keluar-sku').addEventListener('input', updateKeluarPreview);
       document.getElementById('keluar-qty').addEventListener('input', updateKeluarPreview);
       document.getElementById('flow-search').addEventListener('input', renderFlow);
       document.getElementById('flow-filter').addEventListener('change', renderFlow);
 
-      // Submit Barang Masuk
       document.getElementById('form-masuk').addEventListener('submit', async e => {
         e.preventDefault();
         const sku = document.getElementById('masuk-sku').value.trim();
@@ -689,7 +679,6 @@
         toast('Barang masuk tersimpan.');
       });
 
-      // Submit Barang Keluar (blokir jika stok 0 atau kurang)
       document.getElementById('form-keluar').addEventListener('submit', async e => {
         e.preventDefault();
         const sku = document.getElementById('keluar-sku').value.trim();
@@ -724,7 +713,6 @@
         toast('Barang keluar tersimpan.');
       });
 
-      // Submit Daftar Barang Baru (langsung masuk Master Data)
       document.getElementById('form-daftar').addEventListener('submit', async e => {
         e.preventDefault();
         const sku = document.getElementById('daftar-sku').value.trim();
@@ -746,7 +734,6 @@
         toast('Barang baru berhasil ditambahkan ke Master Data.');
       });
 
-      // Camera Barcode Scanner
       async function stopScanner() {
         clearInterval(scanTimer);
         scanTimer = null;
@@ -809,7 +796,6 @@
         if (scannerTargetInputId) startScanner(scannerTargetInputId);
       });
 
-      // Settings Modal
       const modal = document.getElementById('settings-modal');
       document.getElementById('btn-settings').addEventListener('click', () => {
         document.getElementById('gs-url-input').value = getGsUrl();
